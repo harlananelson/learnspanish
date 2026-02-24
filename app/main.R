@@ -4,12 +4,12 @@ box::use(
 )
 
 box::use(
-  app/logic/data_loader,
-  app/view/lesson,
-  app/view/assessment,
-  app/view/voice_practice,
-  app/view/progress,
-  app/view/observatory,
+  ./logic/data_loader,
+  ./view/lesson,
+  ./view/assessment,
+  ./view/voice_practice,
+  ./view/progress,
+  ./view/observatory,
 )
 
 #' @export

@@ -86,7 +86,7 @@ server <- function(id, concept_graph, learner_state) {
       if (nrow(assessed) < 3) return("--")
 
       mastery_values <- sort(assessed$mastery)
-      box::use(app/logic/irt_engine)
+      box::use(../logic/irt_engine)
       rate <- irt_engine$estimate_learning_rate(mastery_values)
 
       if (is.na(rate)) return("--")

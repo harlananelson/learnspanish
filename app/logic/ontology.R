@@ -1,7 +1,6 @@
 box::use(
-  tidygraph[as_tibble, activate, filter, mutate],
-  igraph[neighbors, V, ego, topo_sort],
-  dplyr[filter, pull, tibble, left_join, arrange, desc],
+  tidygraph[as_tibble],
+  igraph[V, topo_sort],
 )
 
 #' Get accessible concepts: those whose prerequisites are all mastered above threshold
@@ -13,9 +12,10 @@ get_accessible_concepts <- function(concept_graph, learner_state, threshold = 0.
   # Get mastery lookup
   mastery_lookup <- stats::setNames(learner_state$mastery, learner_state$concept_id)
 
-  accessible <- vapply(nodes$id, \(concept_id) {
-    # Find prerequisites (edges where 'to' matches this concept)
-    prereq_edges <- edges[edges$to == which(nodes$id == concept_id), , drop = FALSE]
+  accessible <- vapply(nodes$id, \(cid) {
+    # Find prerequisites: edges where 'to' is this concept's node index
+    target_idx <- which(nodes$id == cid)
+    prereq_edges <- edges[edges$to == target_idx, , drop = FALSE]
 
     if (nrow(prereq_edges) == 0) {
       return(TRUE)

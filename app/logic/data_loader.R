@@ -5,6 +5,7 @@ box::use(
   tidygraph[tbl_graph, as_tbl_graph],
   igraph[graph_from_data_frame, is_dag],
   dplyr[tibble, bind_rows, filter, mutate, left_join],
+  rlang[`%||%`],
 )
 
 #' Initialize app data: load concept graph + learner state
@@ -81,11 +82,15 @@ load_concept_graph <- function(curriculum_dir = "data/curriculum") {
   edges <- filter(edges, from %in% nodes$id, to %in% nodes$id)
 
   # Build igraph and validate DAG
+  # Note: graph_from_data_frame renames the first column (id) to "name".
+  # We rename it back so all downstream code can use nodes$id consistently.
   if (nrow(edges) > 0) {
     ig <- graph_from_data_frame(edges, directed = TRUE, vertices = nodes)
     if (!is_dag(ig)) {
       cli::cli_abort("Concept prerequisite graph contains cycles — must be a DAG")
     }
+    # Restore 'id' as a vertex attribute (igraph consumed it as 'name')
+    igraph::V(ig)$id <- igraph::V(ig)$name
     graph <- as_tbl_graph(ig)
   } else {
     graph <- tbl_graph(nodes = nodes, edges = edges, directed = TRUE)

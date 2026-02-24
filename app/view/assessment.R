@@ -6,12 +6,12 @@ box::use(
 )
 
 box::use(
-  app/logic/ontology,
-  app/logic/doe_engine,
-  app/logic/irt_engine,
-  app/logic/spaced_rep,
-  app/logic/telemetry,
-  app/logic/data_loader,
+  ../logic/ontology,
+  ../logic/doe_engine,
+  ../logic/irt_engine,
+  ../logic/spaced_rep,
+  ../logic/telemetry,
+  ../logic/data_loader,
 )
 
 #' @export
@@ -195,8 +195,8 @@ server <- function(id, concept_graph, learner_state) {
                           if (sum(state$n_attempts) < 50) "uncertainty" else "bayesian_doe"
       ), session_log)
 
-      # Store result for feedback display
-      current_assessment(c(assessment, list(
+      # Store result for feedback display — use modifyList to avoid flattening
+      current_assessment(modifyList(assessment, list(
         response = input$response,
         score = score,
         expected_answer = assessment$expected

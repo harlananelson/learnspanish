@@ -1,6 +1,7 @@
 box::use(
-  reticulate[py_run_file, py_run_string, import, py_available, py_config],
-  jsonlite[fromJSON],
+  reticulate[py_run_string, py_available],
+  jsonlite[fromJSON, toJSON],
+  rlang[`%||%`],
 )
 
 # Path to the Python voice pipeline script
@@ -21,20 +22,29 @@ analyze_voice <- function(audio_path,
                           expected_text,
                           reference_audio_path = NULL,
                           whisper_model = "medium") {
+  if (!py_available(initialize = TRUE)) {
+    cli::cli_abort("Python is not available. Voice analysis requires a Python environment with whisper, parselmouth, and librosa.")
+  }
+
   if (!file.exists(audio_path)) {
     cli::cli_abort("Audio file not found: {.path {audio_path}}")
   }
 
-  # Import the Python module
+  # Build Python call with safe JSON escaping
+  audio_json <- toJSON(audio_path, auto_unbox = TRUE)
+  text_json <- toJSON(expected_text, auto_unbox = TRUE)
+  ref_json <- if (is.null(reference_audio_path)) "None" else toJSON(reference_audio_path, auto_unbox = TRUE)
+  model_json <- toJSON(whisper_model, auto_unbox = TRUE)
+
   py_run_string(paste0("
 import sys
 sys.path.insert(0, '.')
 from python.voice_pipeline import analyze_recording
 result = analyze_recording(
-    audio_path='", audio_path, "',
-    expected_text='", gsub("'", "\\\\'", expected_text), "',
-    reference_audio_path=", if (is.null(reference_audio_path)) "None" else paste0("'", reference_audio_path, "'"), ",
-    whisper_model='", whisper_model, "'
+    audio_path=", audio_json, ",
+    expected_text=", text_json, ",
+    reference_audio_path=", ref_json, ",
+    whisper_model=", model_json, "
 )
   "))
 

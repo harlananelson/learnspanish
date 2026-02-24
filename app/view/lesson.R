@@ -8,7 +8,7 @@ box::use(
 )
 
 box::use(
-  app/logic/ontology,
+  ../logic/ontology,
 )
 
 #' @export

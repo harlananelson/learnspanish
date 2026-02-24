@@ -3,8 +3,8 @@ box::use(
 )
 
 box::use(
-  app/logic/ontology,
-  app/logic/irt_engine,
+  ./ontology,
+  ./irt_engine,
 )
 
 #' Select the next concept to assess using the DOE strategy

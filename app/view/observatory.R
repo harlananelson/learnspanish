@@ -10,7 +10,7 @@ box::use(
 )
 
 box::use(
-  app/logic/telemetry,
+  ../logic/telemetry,
 )
 
 #' @export

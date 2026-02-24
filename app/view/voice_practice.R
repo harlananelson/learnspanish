@@ -6,15 +6,14 @@ box::use(
 )
 
 box::use(
-  app/logic/ontology,
-  app/logic/doe_engine,
-  app/logic/irt_engine,
-  app/logic/spaced_rep,
-  app/logic/telemetry,
-  app/logic/data_loader,
+  ../logic/ontology,
+  ../logic/doe_engine,
+  ../logic/irt_engine,
+  ../logic/spaced_rep,
+  ../logic/telemetry,
+  ../logic/data_loader,
+  ../logic/voice_analyzer,
 )
-
-# Note: voice_analyzer is loaded conditionally (requires Python)
 
 #' @export
 ui <- function(id) {
@@ -181,13 +180,12 @@ server <- function(id, concept_graph, learner_state) {
       prompt <- current_prompt()
 
       # Decode base64 audio and save to temp file
-      audio_bytes <- base64enc::base64decode(input$audio_data)
+      audio_bytes <- jsonlite::base64_dec(input$audio_data)
       temp_wav <- tempfile(fileext = ".wav")
       writeBin(audio_bytes, temp_wav)
 
       # Analyze voice (calls Python pipeline)
       tryCatch({
-        box::use(app/logic/voice_analyzer)
         result <- voice_analyzer$analyze_voice(
           audio_path = temp_wav,
           expected_text = prompt$prompt_text

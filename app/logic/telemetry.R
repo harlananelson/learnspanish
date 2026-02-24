@@ -2,6 +2,7 @@ box::use(
   arrow[write_parquet, read_parquet, open_dataset],
   dplyr[tibble, bind_rows],
   jsonlite[toJSON],
+  rlang[`%||%`],
 )
 
 #' Log a telemetry event to the session's parquet file
