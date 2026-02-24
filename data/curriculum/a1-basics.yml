@@ -1,0 +1,341 @@
+# A1 Basics — Beginner Spanish Curriculum
+# Each concept is a node in the knowledge graph
+
+concepts:
+
+  # --- Pronunciation Fundamentals ---
+  - id: a1-vowels
+    domain: pronunciation
+    cefr: A1
+    difficulty: 0.15
+    prerequisites: []
+    assessable_via: [voice]
+    title: "Spanish Vowel System"
+    description: "The 5 pure vowels: a, e, i, o, u — no reduced vowels like English schwa"
+    examples:
+      - stimulus: "a, e, i, o, u"
+        expected: "ah, eh, ee, oh, oo"
+    reference_audio: vowels_pure.wav
+
+  - id: a1-syllable-stress
+    domain: pronunciation
+    cefr: A1
+    difficulty: 0.25
+    prerequisites: [a1-vowels]
+    assessable_via: [voice, text]
+    title: "Syllable Stress Rules"
+    description: "Default stress: penultimate for vowel-ending, final for consonant-ending. Accent marks override."
+    examples:
+      - stimulus: "casa, hablar, café, teléfono"
+        expected: "CA-sa, ha-BLAR, ca-FÉ, te-LÉ-fo-no"
+
+  - id: a1-rr-trill
+    domain: pronunciation
+    cefr: A1
+    difficulty: 0.60
+    prerequisites: [a1-vowels]
+    assessable_via: [voice]
+    title: "The R and RR Sounds"
+    description: "Single tap /ɾ/ (pero) vs alveolar trill /r/ (perro). Minimal pair distinction."
+    examples:
+      - stimulus: "pero / perro"
+        expected: "but / dog"
+      - stimulus: "caro / carro"
+        expected: "expensive / car"
+    reference_audio: rr_trill_pairs.wav
+
+  # --- Greetings & Basic Phrases ---
+  - id: a1-greetings
+    domain: vocabulary
+    cefr: A1
+    difficulty: 0.10
+    prerequisites: []
+    assessable_via: [text, voice]
+    title: "Basic Greetings"
+    description: "Hello, goodbye, please, thank you, excuse me"
+    vocabulary:
+      - word: "hola"
+        translation: "hello"
+      - word: "adiós"
+        translation: "goodbye"
+      - word: "por favor"
+        translation: "please"
+      - word: "gracias"
+        translation: "thank you"
+      - word: "de nada"
+        translation: "you're welcome"
+      - word: "disculpe"
+        translation: "excuse me"
+      - word: "lo siento"
+        translation: "I'm sorry"
+      - word: "buenos días"
+        translation: "good morning"
+      - word: "buenas tardes"
+        translation: "good afternoon"
+      - word: "buenas noches"
+        translation: "good night"
+
+  - id: a1-introductions
+    domain: conversation
+    cefr: A1
+    difficulty: 0.20
+    prerequisites: [a1-greetings]
+    assessable_via: [text, voice]
+    title: "Introducing Yourself"
+    description: "Name, origin, basic personal information"
+    examples:
+      - stimulus: "My name is..."
+        expected: "Me llamo..."
+      - stimulus: "Where are you from?"
+        expected: "¿De dónde eres?"
+      - stimulus: "I am from the United States"
+        expected: "Soy de los Estados Unidos"
+      - stimulus: "Nice to meet you"
+        expected: "Mucho gusto"
+
+  # --- Numbers ---
+  - id: a1-numbers-1-20
+    domain: vocabulary
+    cefr: A1
+    difficulty: 0.15
+    prerequisites: []
+    assessable_via: [text, voice]
+    title: "Numbers 1-20"
+    description: "Cardinal numbers uno through veinte"
+    vocabulary:
+      - word: "uno"
+        translation: "1"
+      - word: "dos"
+        translation: "2"
+      - word: "tres"
+        translation: "3"
+      - word: "cuatro"
+        translation: "4"
+      - word: "cinco"
+        translation: "5"
+      - word: "seis"
+        translation: "6"
+      - word: "siete"
+        translation: "7"
+      - word: "ocho"
+        translation: "8"
+      - word: "nueve"
+        translation: "9"
+      - word: "diez"
+        translation: "10"
+      - word: "once"
+        translation: "11"
+      - word: "doce"
+        translation: "12"
+      - word: "trece"
+        translation: "13"
+      - word: "catorce"
+        translation: "14"
+      - word: "quince"
+        translation: "15"
+      - word: "dieciséis"
+        translation: "16"
+      - word: "diecisiete"
+        translation: "17"
+      - word: "dieciocho"
+        translation: "18"
+      - word: "diecinueve"
+        translation: "19"
+      - word: "veinte"
+        translation: "20"
+
+  - id: a1-numbers-20-100
+    domain: vocabulary
+    cefr: A1
+    difficulty: 0.25
+    prerequisites: [a1-numbers-1-20]
+    assessable_via: [text, voice]
+    title: "Numbers 20-100"
+    description: "Tens and compound numbers. Note: veintiuno (21) is one word; treinta y uno (31) is three words."
+
+  # --- Articles & Gender ---
+  - id: a1-articles
+    domain: grammar
+    cefr: A1
+    difficulty: 0.20
+    prerequisites: []
+    assessable_via: [text]
+    title: "Definite and Indefinite Articles"
+    description: "el/la/los/las (the), un/una/unos/unas (a/some). Agreement with noun gender and number."
+    examples:
+      - stimulus: "the book"
+        expected: "el libro"
+      - stimulus: "a house"
+        expected: "una casa"
+      - stimulus: "the tables"
+        expected: "las mesas"
+
+  - id: a1-noun-gender
+    domain: grammar
+    cefr: A1
+    difficulty: 0.30
+    prerequisites: [a1-articles]
+    assessable_via: [text]
+    title: "Grammatical Gender"
+    description: "Most -o nouns are masculine, most -a nouns are feminine. Key exceptions: el día, la mano, el problema."
+    examples:
+      - stimulus: "book (m/f?)"
+        expected: "el libro (masculine)"
+      - stimulus: "table (m/f?)"
+        expected: "la mesa (feminine)"
+      - stimulus: "day (m/f?)"
+        expected: "el día (masculine — exception)"
+
+  # --- Subject Pronouns ---
+  - id: a1-subject-pronouns
+    domain: grammar
+    cefr: A1
+    difficulty: 0.20
+    prerequisites: []
+    assessable_via: [text]
+    title: "Subject Pronouns"
+    description: "yo, tú, él/ella/usted, nosotros/as, vosotros/as, ellos/ellas/ustedes"
+    examples:
+      - stimulus: "I"
+        expected: "yo"
+      - stimulus: "you (informal)"
+        expected: "tú"
+      - stimulus: "you (formal)"
+        expected: "usted"
+      - stimulus: "we"
+        expected: "nosotros / nosotras"
+
+  # --- Ser & Estar ---
+  - id: a1-ser-present
+    domain: grammar
+    cefr: A1
+    difficulty: 0.30
+    prerequisites: [a1-subject-pronouns]
+    assessable_via: [text, voice]
+    title: "Ser — Present Tense Conjugation"
+    description: "soy, eres, es, somos, sois, son. Used for identity, origin, profession, characteristics."
+    examples:
+      - stimulus: "I am a student"
+        expected: "Soy estudiante"
+      - stimulus: "She is tall"
+        expected: "Ella es alta"
+
+  - id: a1-estar-present
+    domain: grammar
+    cefr: A1
+    difficulty: 0.30
+    prerequisites: [a1-subject-pronouns]
+    assessable_via: [text, voice]
+    title: "Estar — Present Tense Conjugation"
+    description: "estoy, estás, está, estamos, estáis, están. Used for location, temporary states, emotions."
+    examples:
+      - stimulus: "I am tired"
+        expected: "Estoy cansado/a"
+      - stimulus: "Where is the bathroom?"
+        expected: "¿Dónde está el baño?"
+
+  - id: a1-ser-vs-estar
+    domain: grammar
+    cefr: A1
+    difficulty: 0.50
+    prerequisites: [a1-ser-present, a1-estar-present]
+    assessable_via: [text]
+    title: "Ser vs Estar — When to Use Which"
+    description: "Ser: identity, origin, time, material, possession. Estar: location, condition, emotion, progressive."
+    examples:
+      - stimulus: "The apple is green (color/characteristic)"
+        expected: "La manzana es verde"
+      - stimulus: "The apple is green (unripe/state)"
+        expected: "La manzana está verde"
+
+  # --- Present Tense Regular Verbs ---
+  - id: a1-present-ar
+    domain: grammar
+    cefr: A1
+    difficulty: 0.30
+    prerequisites: [a1-subject-pronouns]
+    assessable_via: [text, voice]
+    title: "Present Tense — Regular -AR Verbs"
+    description: "hablar → hablo, hablas, habla, hablamos, habláis, hablan"
+    examples:
+      - stimulus: "I speak Spanish"
+        expected: "Hablo español"
+      - stimulus: "We work here"
+        expected: "Trabajamos aquí"
+
+  - id: a1-present-er-ir
+    domain: grammar
+    cefr: A1
+    difficulty: 0.35
+    prerequisites: [a1-present-ar]
+    assessable_via: [text, voice]
+    title: "Present Tense — Regular -ER/-IR Verbs"
+    description: "-ER: como, comes, come... -IR: vivo, vives, vive..."
+    examples:
+      - stimulus: "I eat breakfast"
+        expected: "Como el desayuno"
+      - stimulus: "They live in Madrid"
+        expected: "Viven en Madrid"
+
+  # --- Basic Vocabulary Themes ---
+  - id: a1-colors
+    domain: vocabulary
+    cefr: A1
+    difficulty: 0.15
+    prerequisites: [a1-noun-gender]
+    assessable_via: [text, voice]
+    title: "Colors"
+    description: "rojo/a, azul, verde, amarillo/a, blanco/a, negro/a, gris, naranja, rosa, morado/a"
+
+  - id: a1-family
+    domain: vocabulary
+    cefr: A1
+    difficulty: 0.20
+    prerequisites: [a1-articles]
+    assessable_via: [text, voice]
+    title: "Family Members"
+    description: "madre, padre, hermano/a, hijo/a, abuelo/a, tío/a, primo/a, esposo/a"
+
+  - id: a1-food-basic
+    domain: vocabulary
+    cefr: A1
+    difficulty: 0.20
+    prerequisites: [a1-articles]
+    assessable_via: [text, voice]
+    title: "Basic Food and Drink"
+    description: "agua, pan, leche, café, arroz, pollo, fruta, verdura, carne"
+
+  - id: a1-days-months
+    domain: vocabulary
+    cefr: A1
+    difficulty: 0.20
+    prerequisites: []
+    assessable_via: [text, voice]
+    title: "Days of the Week and Months"
+    description: "lunes-domingo (not capitalized in Spanish), enero-diciembre"
+
+  - id: a1-common-adjectives
+    domain: vocabulary
+    cefr: A1
+    difficulty: 0.25
+    prerequisites: [a1-noun-gender]
+    assessable_via: [text]
+    title: "Common Adjectives"
+    description: "grande, pequeño, bueno, malo, nuevo, viejo, bonito, feo, fácil, difícil. Adjective-noun agreement."
+
+  # --- Questions ---
+  - id: a1-question-words
+    domain: grammar
+    cefr: A1
+    difficulty: 0.25
+    prerequisites: [a1-greetings]
+    assessable_via: [text, voice]
+    title: "Question Words"
+    description: "¿Qué? ¿Quién? ¿Dónde? ¿Cuándo? ¿Por qué? ¿Cómo? ¿Cuánto?"
+    examples:
+      - stimulus: "What is this?"
+        expected: "¿Qué es esto?"
+      - stimulus: "Where is the hotel?"
+        expected: "¿Dónde está el hotel?"
+      - stimulus: "How much does it cost?"
+        expected: "¿Cuánto cuesta?"

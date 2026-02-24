@@ -1,0 +1,37 @@
+// LearnSpanish — Main Styles
+
+// Spanish-themed color accents
+$spanish-red: #c0392b;
+$spanish-gold: #f39c12;
+$spanish-dark: #2c3e50;
+
+.card-header {
+  font-weight: 600;
+}
+
+// Voice recording indicator
+.recording-active {
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0% { opacity: 1; }
+  50% { opacity: 0.5; }
+  100% { opacity: 1; }
+}
+
+// Vocabulary list styling
+.vocab-word {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.vocab-translation {
+  color: #6c757d;
+}
+
+// Progress bars in voice feedback
+.progress {
+  height: 20px;
+  border-radius: 10px;
+}

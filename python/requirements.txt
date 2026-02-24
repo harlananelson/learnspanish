@@ -1,0 +1,6 @@
+openai-whisper
+praat-parselmouth
+librosa
+soundfile
+numpy
+scipy

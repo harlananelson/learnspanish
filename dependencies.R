@@ -1,0 +1,22 @@
+# Package declarations for Rhino
+# These are used by rhino::pkg_install() and renv
+
+library(rhino)
+library(shiny)
+library(bslib)
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+library(purrr)
+library(stringr)
+library(glue)
+library(htmltools)
+library(igraph)
+library(tidygraph)
+library(ggraph)
+library(arrow)
+library(reticulate)
+library(yaml)
+library(jsonlite)
+library(gt)
+library(cli)

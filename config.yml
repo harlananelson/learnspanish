@@ -1,0 +1,8 @@
+default:
+  rhino_log_level: !expr Sys.getenv("RHINO_LOG_LEVEL", "INFO")
+  app_title: "LearnSpanish"
+  lan_host: "0.0.0.0"
+  lan_port: 3838
+  whisper_model: "medium"
+  cert_path: "certs/server.pem"
+  key_path: "certs/key.pem"
