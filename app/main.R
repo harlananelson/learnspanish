@@ -1,6 +1,6 @@
 box::use(
   shiny[...],
-  bslib[page_navbar, nav_panel, nav_spacer, bs_theme],
+  bslib[page_navbar, nav_panel, nav_spacer, nav_item, bs_theme],
 )
 
 box::use(
@@ -66,6 +66,12 @@ ui <- function(id) {
       title = "Observatory",
       icon = icon("satellite-dish"),
       observatory$ui(ns("observatory"))
+    ),
+
+    nav_item(
+      actionButton(ns("stop_app"), "Stop App",
+                   class = "btn btn-outline-light btn-sm",
+                   icon = icon("power-off"))
     )
   )
 }
@@ -140,5 +146,11 @@ server <- function(id) {
     )
 
     message("[main] All modules wired successfully")
+
+    # Stop App button
+    observeEvent(input$stop_app, {
+      message("[main] Stop App clicked — shutting down")
+      stopApp()
+    })
   })
 }
