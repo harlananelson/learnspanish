@@ -51,13 +51,20 @@ ui <- function(id) {
             h2(textOutput(ns("stimulus_text")))
           ),
 
-          # Response input
+          # Response input and buttons
           div(
             class = "py-3",
             textInput(ns("response"), "Your answer:", width = "100%",
                       placeholder = "Type your answer in Spanish..."),
             actionButton(ns("submit_answer"), "Submit",
-                        class = "btn-success w-100 mt-2")
+                        class = "btn-success w-100 mt-2"),
+            # Next Question button — hidden until wrong answer
+            conditionalPanel(
+              condition = paste0("output['", ns("show_next_btn"), "']"),
+              actionButton(ns("next_question"), "Next Question",
+                          class = "btn-primary w-100 mt-2",
+                          icon = icon("arrow-right"))
+            )
           ),
 
           # Feedback
@@ -84,6 +91,7 @@ server <- function(id, concept_graph, learner_state) {
     session_log <- reactiveVal(tibble())
     recent_concepts <- reactiveVal(character(0))
     current_assessment <- reactiveVal(NULL)
+    answered <- reactiveVal(FALSE)
     streak <- reactiveVal(0L)
     session_correct <- reactiveVal(0L)
     session_total <- reactiveVal(0L)
@@ -98,6 +106,11 @@ server <- function(id, concept_graph, learner_state) {
 
     # Skip
     observeEvent(input$skip_concept, {
+      present_next_assessment()
+    })
+
+    # Next Question (after wrong answer)
+    observeEvent(input$next_question, {
       present_next_assessment()
     })
 
@@ -142,6 +155,7 @@ server <- function(id, concept_graph, learner_state) {
         start_time = Sys.time()
       ))
 
+      answered(FALSE)
       updateTextInput(session, "response", value = "")
     }
 
@@ -149,6 +163,7 @@ server <- function(id, concept_graph, learner_state) {
     observeEvent(input$submit_answer, {
       req(current_assessment())
       req(nchar(input$response) > 0)
+      req(!answered())
 
       assessment <- current_assessment()
       response <- tolower(trimws(input$response))
@@ -207,24 +222,36 @@ server <- function(id, concept_graph, learner_state) {
                           if (sum(state$n_attempts) < 50) "uncertainty" else "bayesian_doe"
       ), session_log)
 
-      # Store result for feedback display — use utils::modifyList to avoid flattening
+      # Mark as answered so submit is blocked until next question
+      answered(TRUE)
+
+      # Store result for feedback display
       current_assessment(utils::modifyList(assessment, list(
         response = input$response,
         score = score,
         expected_answer = assessment$expected
       )))
 
-      # Auto-advance to next question after showing feedback
-      delay_ms <- if (score >= 0.9) 1200L else 2500L
-      later::later(\() {
-        present_next_assessment()
-      }, delay = delay_ms / 1000)
+      # Correct: auto-advance after brief feedback
+      # Wrong/partial: stay put, user clicks Next Question when ready
+      if (score >= 0.9) {
+        later::later(\() {
+          present_next_assessment()
+        }, delay = 1.2)
+      }
     })
 
     # Flush telemetry on session end
     onStop(\() {
       telemetry$flush_to_disk(session_log)
     })
+
+    # Control visibility of Next Question button
+    output$show_next_btn <- reactive({
+      a <- current_assessment()
+      answered() && !is.null(a$score) && a$score < 0.9
+    })
+    outputOptions(output, "show_next_btn", suspendWhenHidden = FALSE)
 
     # Outputs
     output$assessment_header <- renderText({
