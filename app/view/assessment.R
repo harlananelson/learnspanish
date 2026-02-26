@@ -56,13 +56,12 @@ ui <- function(id) {
             class = "py-3",
             textInput(ns("response"), "Your answer:", width = "100%",
                       placeholder = "Type your answer in Spanish..."),
-            actionButton(ns("submit_answer"), "Submit",
-                        class = "btn-success w-100 mt-2"),
-            # Next Question button — hidden until wrong answer
-            conditionalPanel(
-              condition = paste0("output['", ns("show_next_btn"), "']"),
+            div(
+              class = "d-flex gap-2 mt-2",
+              actionButton(ns("submit_answer"), "Submit",
+                          class = "btn-success flex-grow-1"),
               actionButton(ns("next_question"), "Next Question",
-                          class = "btn-primary w-100 mt-2",
+                          class = "btn-primary flex-grow-1",
                           icon = icon("arrow-right"))
             )
           ),
@@ -91,10 +90,12 @@ server <- function(id, concept_graph, learner_state) {
     session_log <- reactiveVal(tibble())
     recent_concepts <- reactiveVal(character(0))
     current_assessment <- reactiveVal(NULL)
-    answered <- reactiveVal(FALSE)
+    scored <- reactiveVal(FALSE)
     streak <- reactiveVal(0L)
     session_correct <- reactiveVal(0L)
     session_total <- reactiveVal(0L)
+    # Drives auto-advance: increment to trigger next question
+    advance_trigger <- reactiveVal(0L)
 
     # Auto-start first question when module loads
     observe({
@@ -109,19 +110,25 @@ server <- function(id, concept_graph, learner_state) {
       present_next_assessment()
     })
 
-    # Next Question (after wrong answer)
+    # Next Question button
     observeEvent(input$next_question, {
       present_next_assessment()
     })
 
+    # Auto-advance observer — fires when advance_trigger changes
+    observeEvent(advance_trigger(), {
+      req(advance_trigger() > 0L)
+      present_next_assessment()
+    })
+
     present_next_assessment <- function() {
-      state <- learner_state()
+      state <- isolate(learner_state())
 
       message("[assessment] DOE selecting next concept (n_attempts total: ",
               sum(state$n_attempts), ")")
       concept_id <- doe_engine$select_next_concept(
         concept_graph, state,
-        recent_concepts = recent_concepts()
+        recent_concepts = isolate(recent_concepts())
       )
       message("[assessment] DOE selected: ", concept_id)
 
@@ -155,7 +162,7 @@ server <- function(id, concept_graph, learner_state) {
         start_time = Sys.time()
       ))
 
-      answered(FALSE)
+      scored(FALSE)
       updateTextInput(session, "response", value = "")
     }
 
@@ -163,11 +170,31 @@ server <- function(id, concept_graph, learner_state) {
     observeEvent(input$submit_answer, {
       req(current_assessment())
       req(nchar(input$response) > 0)
-      req(!answered())
 
       assessment <- current_assessment()
       response <- tolower(trimws(input$response))
       expected <- tolower(trimws(assessment$expected))
+      already_scored <- scored()
+
+      # If already scored, let user practice-correct without re-scoring
+      if (already_scored) {
+        is_correct_now <- (response == expected)
+        if (is_correct_now) {
+          current_assessment(utils::modifyList(assessment, list(
+            response = input$response,
+            score = assessment$score,
+            corrected = TRUE,
+            expected_answer = assessment$expected_answer
+          )))
+          showNotification("Got it! Click Next Question to continue.",
+                          type = "message", duration = 2)
+        } else {
+          showNotification(
+            paste0("Not quite. Expected: ", assessment$expected_answer),
+            type = "warning", duration = 3)
+        }
+        return()
+      }
 
       message("[assessment] Answer submitted: '", response, "' expected: '", expected, "'")
       # Simple scoring: exact match = 1.0, partial = 0.5, wrong = 0.0
@@ -222,8 +249,8 @@ server <- function(id, concept_graph, learner_state) {
                           if (sum(state$n_attempts) < 50) "uncertainty" else "bayesian_doe"
       ), session_log)
 
-      # Mark as answered so submit is blocked until next question
-      answered(TRUE)
+      # Mark as scored
+      scored(TRUE)
 
       # Store result for feedback display
       current_assessment(utils::modifyList(assessment, list(
@@ -232,12 +259,11 @@ server <- function(id, concept_graph, learner_state) {
         expected_answer = assessment$expected
       )))
 
-      # Correct: auto-advance after brief feedback
-      # Wrong/partial: stay put, user clicks Next Question when ready
+      # Correct: auto-advance after brief feedback via reactive trigger
       if (score >= 0.9) {
         later::later(\() {
-          present_next_assessment()
-        }, delay = 1.2)
+          advance_trigger(isolate(advance_trigger()) + 1L)
+        }, delay = 1.5)
       }
     })
 
@@ -245,13 +271,6 @@ server <- function(id, concept_graph, learner_state) {
     onStop(\() {
       telemetry$flush_to_disk(session_log)
     })
-
-    # Control visibility of Next Question button
-    output$show_next_btn <- reactive({
-      a <- current_assessment()
-      answered() && !is.null(a$score) && a$score < 0.9
-    })
-    outputOptions(output, "show_next_btn", suspendWhenHidden = FALSE)
 
     # Outputs
     output$assessment_header <- renderText({
@@ -283,17 +302,27 @@ server <- function(id, concept_graph, learner_state) {
       assessment <- current_assessment()
       req(!is.null(assessment$score))
 
-      if (assessment$score >= 0.9) {
+      if (isTRUE(assessment$corrected)) {
+        tags$div(class = "alert alert-success mt-3",
+                 icon("check-circle"),
+                 " Correct! Click ", tags$strong("Next Question"), " to continue.")
+      } else if (assessment$score >= 0.9) {
         tags$div(class = "alert alert-success mt-3",
                  icon("check-circle"), " Correct!")
       } else if (assessment$score >= 0.5) {
         tags$div(class = "alert alert-warning mt-3",
                  icon("exclamation-triangle"),
-                 " Close! Expected: ", tags$strong(assessment$expected_answer))
+                 " Close! Expected: ", tags$strong(assessment$expected_answer),
+                 tags$br(),
+                 tags$small(class = "text-muted",
+                   "Try typing the correct answer, or click Next Question."))
       } else {
         tags$div(class = "alert alert-danger mt-3",
                  icon("times-circle"),
-                 " Expected: ", tags$strong(assessment$expected_answer))
+                 " Expected: ", tags$strong(assessment$expected_answer),
+                 tags$br(),
+                 tags$small(class = "text-muted",
+                   "Try typing the correct answer, or click Next Question."))
       }
     })
 
