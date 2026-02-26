@@ -43,6 +43,12 @@
           pkgs.rPackages.later
           pkgs.rPackages.promises
 
+          # Testing
+          pkgs.rPackages.shinytest2
+          pkgs.rPackages.chromote
+          pkgs.rPackages.testthat
+          pkgs.chromium
+
           # Python ecosystem
           python
           pkgs.uv

@@ -70,9 +70,20 @@ server <- function(id, concept_graph, learner_state) {
     observe({
       state <- learner_state()
       accessible <- ontology$get_accessible_concepts(concept_graph, state)
+      message("[lesson] Accessible concepts: ", length(accessible),
+              " — ", paste(accessible[seq_len(min(5, length(accessible)))], collapse = ", "))
       if (length(accessible) > 0 && is.null(current_concept())) {
+        message("[lesson] Setting initial concept: ", accessible[1])
         current_concept(accessible[1])
       }
+    })
+
+    # Track lesson index per filter combo to cycle through candidates
+    lesson_index <- reactiveVal(1L)
+
+    # Reset index when filters change
+    observeEvent(list(input$cefr_filter, input$domain_filter), {
+      lesson_index(1L)
     })
 
     # Next lesson button
@@ -94,7 +105,23 @@ server <- function(id, concept_graph, learner_state) {
       }
 
       if (nrow(candidates) > 0) {
-        current_concept(candidates$id[1])
+        idx <- lesson_index()
+        # Wrap around to beginning when we reach the end
+        if (idx > nrow(candidates)) idx <- 1L
+        message("[lesson] Next lesson: ", candidates$id[idx], " (",
+                idx, "/", nrow(candidates),
+                " filtered: cefr=", cefr_val, " domain=", domain_val, ")")
+        current_concept(candidates$id[idx])
+        lesson_index(idx + 1L)
+      } else {
+        message("[lesson] No candidates after filtering: cefr=", cefr_val,
+                " domain=", domain_val)
+        showNotification(
+          paste0("No ", cefr_val, " concepts available yet. ",
+                 "Master prerequisites first or select a different level."),
+          type = "warning",
+          duration = 5
+        )
       }
     })
 

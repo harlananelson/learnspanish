@@ -74,36 +74,71 @@ ui <- function(id) {
 server <- function(id) {
   moduleServer(id, function(input, output, session) {
 
+    message("[main] Server starting for session: ", session$token)
+
     # Load concept graph and learner state at startup
-    app_data <- data_loader$initialize()
+    message("[main] Loading concept graph and learner state...")
+    app_data <- tryCatch({
+      result <- data_loader$initialize()
+      nodes <- tidygraph::as_tibble(result$concept_graph, active = "nodes")
+      message("[main] Concept graph loaded: ", nrow(nodes), " concepts")
+      message("[main] Learner state loaded: ", nrow(result$learner_state), " rows")
+      message("[main] CEFR levels: ", paste(unique(nodes$cefr), collapse = ", "))
+      result
+    }, error = \(e) {
+      message("[main] ERROR loading data: ", conditionMessage(e))
+      stop(e)
+    })
 
     # Shared reactive: current learner state (updated by assessment + voice modules)
     learner_state <- reactiveVal(app_data$learner_state)
 
     # Wire all modules with shared state
-    lesson$server("lesson",
-      concept_graph = app_data$concept_graph,
-      learner_state = learner_state
+    message("[main] Wiring lesson module...")
+    tryCatch(
+      lesson$server("lesson",
+        concept_graph = app_data$concept_graph,
+        learner_state = learner_state
+      ),
+      error = \(e) message("[main] ERROR in lesson module: ", conditionMessage(e))
     )
 
-    assessment$server("assessment",
-      concept_graph = app_data$concept_graph,
-      learner_state = learner_state
+    message("[main] Wiring assessment module...")
+    tryCatch(
+      assessment$server("assessment",
+        concept_graph = app_data$concept_graph,
+        learner_state = learner_state
+      ),
+      error = \(e) message("[main] ERROR in assessment module: ", conditionMessage(e))
     )
 
-    voice_practice$server("voice_practice",
-      concept_graph = app_data$concept_graph,
-      learner_state = learner_state
+    message("[main] Wiring voice_practice module...")
+    tryCatch(
+      voice_practice$server("voice_practice",
+        concept_graph = app_data$concept_graph,
+        learner_state = learner_state
+      ),
+      error = \(e) message("[main] ERROR in voice_practice module: ", conditionMessage(e))
     )
 
-    progress$server("progress",
-      concept_graph = app_data$concept_graph,
-      learner_state = learner_state
+    message("[main] Wiring progress module...")
+    tryCatch(
+      progress$server("progress",
+        concept_graph = app_data$concept_graph,
+        learner_state = learner_state
+      ),
+      error = \(e) message("[main] ERROR in progress module: ", conditionMessage(e))
     )
 
-    observatory$server("observatory",
-      concept_graph = app_data$concept_graph,
-      learner_state = learner_state
+    message("[main] Wiring observatory module...")
+    tryCatch(
+      observatory$server("observatory",
+        concept_graph = app_data$concept_graph,
+        learner_state = learner_state
+      ),
+      error = \(e) message("[main] ERROR in observatory module: ", conditionMessage(e))
     )
+
+    message("[main] All modules wired successfully")
   })
 }

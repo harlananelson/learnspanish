@@ -90,6 +90,7 @@ server <- function(id, concept_graph, learner_state) {
 
     # Start practice
     observeEvent(input$start_practice, {
+      message("[assessment] Start Practice clicked")
       present_next_assessment()
     })
 
@@ -101,10 +102,13 @@ server <- function(id, concept_graph, learner_state) {
     present_next_assessment <- function() {
       state <- learner_state()
 
+      message("[assessment] DOE selecting next concept (n_attempts total: ",
+              sum(state$n_attempts), ")")
       concept_id <- doe_engine$select_next_concept(
         concept_graph, state,
         recent_concepts = recent_concepts()
       )
+      message("[assessment] DOE selected: ", concept_id)
 
       concept <- ontology$get_concept(concept_graph, concept_id)
       examples <- concept$examples[[1]]
@@ -145,6 +149,7 @@ server <- function(id, concept_graph, learner_state) {
       response <- tolower(trimws(input$response))
       expected <- tolower(trimws(assessment$expected))
 
+      message("[assessment] Answer submitted: '", response, "' expected: '", expected, "'")
       # Simple scoring: exact match = 1.0, partial = 0.5, wrong = 0.0
       score <- if (response == expected) {
         1.0
@@ -165,6 +170,8 @@ server <- function(id, concept_graph, learner_state) {
       mastery_after <- state$mastery[state$concept_id == assessment$concept_id]
 
       learner_state(state)
+      message("[assessment] Score: ", score, " | mastery: ",
+              round(mastery_before, 3), " -> ", round(mastery_after, 3))
 
       # Save state to disk
       data_loader$save_learner_state(state)
@@ -195,8 +202,8 @@ server <- function(id, concept_graph, learner_state) {
                           if (sum(state$n_attempts) < 50) "uncertainty" else "bayesian_doe"
       ), session_log)
 
-      # Store result for feedback display — use modifyList to avoid flattening
-      current_assessment(modifyList(assessment, list(
+      # Store result for feedback display — use utils::modifyList to avoid flattening
+      current_assessment(utils::modifyList(assessment, list(
         response = input$response,
         score = score,
         expected_answer = assessment$expected

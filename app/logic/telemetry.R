@@ -1,4 +1,5 @@
 box::use(
+  shiny[isolate],
   arrow[write_parquet, read_parquet, open_dataset],
   dplyr[tibble, bind_rows],
   jsonlite[toJSON],
@@ -32,7 +33,7 @@ log_event <- function(event_type, data, session_log) {
     voice_stress_accuracy = data$voice_stress_accuracy %||% NA_real_,
     voice_vowel_quality = data$voice_vowel_quality %||% NA_real_,
     selection_method = data$selection_method %||% NA_character_,
-    details = toJSON(data$details %||% list(), auto_unbox = TRUE)
+    details = as.character(toJSON(data$details %||% list(), auto_unbox = TRUE))
   )
 
   current <- session_log()
@@ -40,9 +41,18 @@ log_event <- function(event_type, data, session_log) {
 }
 
 #' Flush session events to parquet file
+#'
+#' @param session_log Either a reactiveVal (read via isolate) or a plain tibble
 #' @export
 flush_to_disk <- function(session_log, telemetry_dir = "data/telemetry") {
-  events <- session_log()
+  # Support both reactiveVal and plain tibble — isolate() allows
+  # reading reactive values outside a reactive context (e.g. onStop)
+  events <- tryCatch(
+    isolate(session_log()),
+    error = \(e) {
+      if (is.data.frame(session_log)) session_log else NULL
+    }
+  )
 
   if (is.null(events) || nrow(events) == 0) return(invisible(NULL))
 

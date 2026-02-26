@@ -9,10 +9,49 @@ Called from R via reticulate.
 """
 
 import numpy as np
+import subprocess
+import tempfile
+import os
 import warnings
 
 warnings.filterwarnings("ignore", category=FutureWarning)
 warnings.filterwarnings("ignore", category=UserWarning)
+
+
+def ensure_wav(audio_path: str) -> str:
+    """Convert audio to WAV (16kHz mono PCM) if not already WAV format.
+
+    Browsers send WebM/Opus via MediaRecorder. Parselmouth and librosa
+    require proper WAV files. Uses ffmpeg for conversion.
+
+    Returns path to a WAV file (either original or a temp conversion).
+    """
+    # Quick check: try reading the RIFF header
+    try:
+        with open(audio_path, "rb") as f:
+            header = f.read(4)
+        if header == b"RIFF":
+            return audio_path  # already WAV
+    except (IOError, OSError):
+        pass
+
+    # Convert to WAV using ffmpeg
+    wav_path = audio_path.rsplit(".", 1)[0] + "_converted.wav"
+    try:
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-i", audio_path,
+                "-ar", "16000", "-ac", "1", "-f", "wav", wav_path,
+            ],
+            capture_output=True,
+            check=True,
+            timeout=30,
+        )
+        return wav_path
+    except (subprocess.CalledProcessError, FileNotFoundError) as e:
+        raise RuntimeError(
+            f"Failed to convert audio to WAV. Is ffmpeg installed? Error: {e}"
+        )
 
 # Lazy-load heavy modules to avoid startup penalty
 _whisper_model = None
@@ -254,16 +293,27 @@ def analyze_recording(
 
     Returns dict with all metrics and composite score.
     """
-    # 1. Transcription
-    transcription_result = transcribe(audio_path, whisper_model)
+    # Check file isn't empty
+    file_size = os.path.getsize(audio_path)
+    if file_size < 100:
+        raise RuntimeError(
+            f"Audio file too small ({file_size} bytes) — recording may have failed"
+        )
+
+    # Convert browser audio (WebM/Opus) to WAV if needed
+    wav_path = ensure_wav(audio_path)
+
+    # 1. Transcription (Whisper handles many formats, but use wav for consistency)
+    transcription_result = transcribe(wav_path, whisper_model)
     transcription = transcription_result["text"]
     wer = compute_wer(expected_text, transcription)
     transcription_accuracy = max(0, 1 - wer)
 
     # 2. Pitch analysis
-    learner_pitch = extract_pitch(audio_path)
+    learner_pitch = extract_pitch(wav_path)
     if reference_audio_path is not None:
-        reference_pitch = extract_pitch(reference_audio_path)
+        ref_wav = ensure_wav(reference_audio_path)
+        reference_pitch = extract_pitch(ref_wav)
         pitch_similarity = compute_pitch_similarity(learner_pitch, reference_pitch)
     else:
         # Without reference, use pitch range and stability as proxy
@@ -277,14 +327,14 @@ def analyze_recording(
 
     # 3. Tempo
     NATIVE_SPANISH_TEMPO = 6.5  # syllables/second (average)
-    learner_tempo = compute_tempo(audio_path)
+    learner_tempo = compute_tempo(wav_path)
     tempo_ratio = learner_tempo / NATIVE_SPANISH_TEMPO if NATIVE_SPANISH_TEMPO > 0 else 1.0
 
     # 4. Stress
-    stress_accuracy = analyze_stress(audio_path, expected_text)
+    stress_accuracy = analyze_stress(wav_path, expected_text)
 
     # 5. Vowel quality
-    vowel_quality = analyze_vowels(audio_path)
+    vowel_quality = analyze_vowels(wav_path)
 
     # Composite score
     tempo_score = max(0, 1 - abs(1 - tempo_ratio))
@@ -295,6 +345,10 @@ def analyze_recording(
         + 0.20 * stress_accuracy
         + 0.15 * vowel_quality
     )
+
+    # Clean up converted file if we created one
+    if wav_path != audio_path and os.path.exists(wav_path):
+        os.unlink(wav_path)
 
     return {
         "transcription": transcription,

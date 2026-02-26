@@ -147,7 +147,13 @@ server <- function(id, concept_graph, learner_state) {
     observe({
       if (is.null(current_prompt())) {
         prompt <- select_voice_concept()
-        if (!is.null(prompt)) current_prompt(prompt)
+        if (!is.null(prompt)) {
+          message("[voice] Initial prompt: '", prompt$prompt_text,
+                  "' (concept: ", prompt$concept_id, ")")
+          current_prompt(prompt)
+        } else {
+          message("[voice] No voice-assessable concepts accessible")
+        }
       }
     })
 
@@ -162,6 +168,7 @@ server <- function(id, concept_graph, learner_state) {
 
     # Record button — sends JS message to start recording
     observeEvent(input$record_btn, {
+      message("[voice] Recording started")
       is_recording(TRUE)
       session$sendCustomMessage("startRecording", list(inputId = session$ns("audio_data")))
     })
@@ -181,15 +188,21 @@ server <- function(id, concept_graph, learner_state) {
 
       # Decode base64 audio and save to temp file
       audio_bytes <- jsonlite::base64_dec(input$audio_data)
-      temp_wav <- tempfile(fileext = ".wav")
-      writeBin(audio_bytes, temp_wav)
+      # Browser MediaRecorder sends WebM/Opus — save with correct extension.
+      # Python ensure_wav() converts to PCM WAV via ffmpeg before analysis.
+      temp_audio <- tempfile(fileext = ".webm")
+      writeBin(audio_bytes, temp_audio)
 
       # Analyze voice (calls Python pipeline)
+      message("[voice] Analyzing audio: ", temp_audio,
+              " (", file.size(temp_audio), " bytes)",
+              " expected: '", prompt$prompt_text, "'")
       tryCatch({
         result <- voice_analyzer$analyze_voice(
-          audio_path = temp_wav,
+          audio_path = temp_audio,
           expected_text = prompt$prompt_text
         )
+        message("[voice] Analysis complete — composite: ", round(result$composite_score, 3))
         voice_result(result)
 
         # Update mastery with composite score
@@ -213,6 +226,7 @@ server <- function(id, concept_graph, learner_state) {
         ), session_log)
 
       }, error = \(e) {
+        message("[voice] ERROR in analysis: ", conditionMessage(e))
         voice_result(list(
           error = TRUE,
           message = conditionMessage(e)
@@ -220,7 +234,7 @@ server <- function(id, concept_graph, learner_state) {
       })
 
       # Clean up temp file
-      unlink(temp_wav)
+      unlink(temp_audio)
     })
 
     # Flush telemetry on session end
