@@ -36,8 +36,7 @@ ui <- function(id) {
         theme = "warning"
       ),
       hr(),
-      actionButton(ns("start_practice"), "Start Practice", class = "btn-primary w-100"),
-      actionButton(ns("skip_concept"), "Skip", class = "btn-outline-secondary w-100 mt-2")
+      actionButton(ns("skip_concept"), "Skip", class = "btn-outline-secondary w-100")
     ),
 
     layout_column_wrap(
@@ -89,11 +88,13 @@ server <- function(id, concept_graph, learner_state) {
     session_correct <- reactiveVal(0L)
     session_total <- reactiveVal(0L)
 
-    # Start practice
-    observeEvent(input$start_practice, {
-      message("[assessment] Start Practice clicked")
-      present_next_assessment()
-    })
+    # Auto-start first question when module loads
+    observe({
+      if (is.null(current_assessment())) {
+        message("[assessment] Auto-presenting first question")
+        present_next_assessment()
+      }
+    }) |> bindEvent(learner_state(), once = TRUE)
 
     # Skip
     observeEvent(input$skip_concept, {
@@ -113,21 +114,24 @@ server <- function(id, concept_graph, learner_state) {
 
       concept <- ontology$get_concept(concept_graph, concept_id)
       examples <- concept$examples[[1]]
+      vocab <- concept$vocabulary[[1]]
 
-      if (length(examples) > 0) {
-        example <- examples[[sample.int(length(examples), 1)]]
+      # Pool all prompts: examples + vocabulary translations
+      prompts <- list()
+      for (ex in examples) {
+        prompts <- c(prompts, list(list(stimulus = ex$stimulus, expected = ex$expected)))
+      }
+      for (v in vocab) {
+        prompts <- c(prompts, list(list(stimulus = v$translation, expected = v$word)))
+      }
+
+      if (length(prompts) > 0) {
+        example <- prompts[[sample.int(length(prompts), 1)]]
       } else {
-        # Generate a simple translation prompt from vocabulary
-        vocab <- concept$vocabulary[[1]]
-        if (length(vocab) > 0) {
-          v <- vocab[[sample.int(length(vocab), 1)]]
-          example <- list(stimulus = v$translation, expected = v$word)
-        } else {
-          example <- list(
-            stimulus = paste("Translate:", concept$title),
-            expected = ""
-          )
-        }
+        example <- list(
+          stimulus = paste("Translate:", concept$title),
+          expected = ""
+        )
       }
 
       current_assessment(list(
@@ -209,6 +213,12 @@ server <- function(id, concept_graph, learner_state) {
         score = score,
         expected_answer = assessment$expected
       )))
+
+      # Auto-advance to next question after showing feedback
+      delay_ms <- if (score >= 0.9) 1200L else 2500L
+      later::later(\() {
+        present_next_assessment()
+      }, delay = delay_ms / 1000)
     })
 
     # Flush telemetry on session end
@@ -219,7 +229,7 @@ server <- function(id, concept_graph, learner_state) {
     # Outputs
     output$assessment_header <- renderText({
       assessment <- current_assessment()
-      if (is.null(assessment)) return("Press Start Practice to begin")
+      if (is.null(assessment)) return("Loading...")
       concept <- assessment$concept
       paste0(concept$title, " (", concept$cefr, ")")
     })
