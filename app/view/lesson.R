@@ -20,7 +20,7 @@ ui <- function(id) {
     sidebar = sidebar(
       title = "Lesson",
       width = 300,
-      selectInput(ns("cefr_filter"), "Level", choices = c("A1", "A2", "B1")),
+      selectInput(ns("cefr_filter"), "Level", choices = c("A1")),
       selectInput(ns("domain_filter"), "Domain",
         choices = c("All", "vocabulary", "grammar", "pronunciation", "conversation")
       ),
@@ -29,6 +29,19 @@ ui <- function(id) {
 
     layout_column_wrap(
       width = 1,
+
+      tags$div(
+        class = "alert alert-info d-flex align-items-center mb-3",
+        role = "alert",
+        icon("circle-info", class = "me-2 fs-5"),
+        tags$div(
+          tags$strong("How it works: "),
+          "Read the lesson below, then go to ",
+          tags$strong("Practice"), " to test yourself with text prompts, or ",
+          tags$strong("Voice"), " to practice pronunciation. ",
+          "Use ", tags$strong("Next Lesson"), " in the sidebar to browse concepts."
+        )
+      ),
 
       card(
         card_header("Current Concept"),
