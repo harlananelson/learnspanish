@@ -124,15 +124,19 @@ server <- function(id, concept_graph, learner_state) {
       examples <- concept$examples[[1]]
       vocab <- concept$vocabulary[[1]]
 
-      # Get a prompt to speak
-      if (length(examples) > 0) {
-        ex <- examples[[sample.int(length(examples), 1)]]
-        prompt_text <- ex$expected
-        prompt_translation <- ex$stimulus
-      } else if (length(vocab) > 0) {
-        v <- vocab[[sample.int(length(vocab), 1)]]
-        prompt_text <- v$word
-        prompt_translation <- v$translation
+      # Pool all prompts: examples (say the Spanish) + vocabulary (say the word)
+      prompts <- list()
+      for (ex in examples) {
+        prompts <- c(prompts, list(list(text = ex$expected, translation = ex$stimulus)))
+      }
+      for (v in vocab) {
+        prompts <- c(prompts, list(list(text = v$word, translation = v$translation)))
+      }
+
+      if (length(prompts) > 0) {
+        chosen <- prompts[[sample.int(length(prompts), 1)]]
+        prompt_text <- chosen$text
+        prompt_translation <- chosen$translation
       } else {
         prompt_text <- concept$title
         prompt_translation <- concept$description
