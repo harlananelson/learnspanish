@@ -6,6 +6,7 @@ box::use(
           theme_minimal, labs, scale_x_datetime, scale_color_manual,
           facet_wrap],
   dplyr[filter, mutate, arrange, group_by, summarize, n, count, desc],
+  tidyr[pivot_longer],
   htmltools[tags, tagList],
 )
 
@@ -193,7 +194,7 @@ server <- function(id, concept_graph, learner_state) {
       req(nrow(voice) > 0)
 
       # Reshape voice metrics for faceted plot
-      voice_long <- tidyr::pivot_longer(
+      voice_long <- pivot_longer(
         voice,
         cols = c(voice_transcription_accuracy, voice_pitch_similarity,
                  voice_stress_accuracy, voice_vowel_quality),
@@ -225,7 +226,7 @@ server <- function(id, concept_graph, learner_state) {
         count(selection_method)
       req(nrow(methods) > 0)
 
-      ggplot(methods, aes(x = stats::reorder(selection_method, n), y = n,
+      ggplot(methods, aes(x = stats::reorder(selection_method, -n), y = n,
                           fill = selection_method)) +
         geom_bar(stat = "identity") +
         ggplot2::coord_flip() +

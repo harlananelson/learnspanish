@@ -2,6 +2,7 @@ box::use(
   shiny[...],
   bslib[layout_sidebar, sidebar, card, card_header, card_body, value_box,
         layout_column_wrap],
+  tidygraph[as_tibble],
   dplyr[filter, arrange, mutate],
   glue[glue],
   htmltools[tags, HTML, tagList],
@@ -94,7 +95,7 @@ server <- function(id, concept_graph, learner_state) {
       cefr_val <- input$cefr_filter
       domain_val <- input$domain_filter
 
-      nodes <- tidygraph::as_tibble(concept_graph, active = "nodes")
+      nodes <- as_tibble(concept_graph, active = "nodes")
       candidates <- nodes[nodes$id %in% accessible, ]
 
       if (cefr_val != "All") {

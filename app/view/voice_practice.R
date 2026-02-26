@@ -2,6 +2,9 @@ box::use(
   shiny[...],
   bslib[layout_sidebar, sidebar, card, card_header, card_body, value_box,
         layout_column_wrap],
+  tidygraph[as_tibble],
+  dplyr[tibble],
+  jsonlite[base64_dec],
   htmltools[tags, HTML, tagList],
 )
 
@@ -87,7 +90,7 @@ server <- function(id, concept_graph, learner_state) {
   moduleServer(id, function(input, output, session) {
 
     session_id <- paste0("v_", format(Sys.time(), "%Y%m%d_%H%M%S"))
-    session_log <- reactiveVal(dplyr::tibble())
+    session_log <- reactiveVal(tibble())
     current_prompt <- reactiveVal(NULL)
     voice_result <- reactiveVal(NULL)
     is_recording <- reactiveVal(FALSE)
@@ -97,7 +100,7 @@ server <- function(id, concept_graph, learner_state) {
       state <- learner_state()
       accessible <- ontology$get_accessible_concepts(concept_graph, state)
 
-      nodes <- tidygraph::as_tibble(concept_graph, active = "nodes")
+      nodes <- as_tibble(concept_graph, active = "nodes")
       voice_concepts <- nodes[
         nodes$id %in% accessible &
         vapply(nodes$assessable_via, \(x) "voice" %in% x, logical(1)),
@@ -187,7 +190,7 @@ server <- function(id, concept_graph, learner_state) {
       prompt <- current_prompt()
 
       # Decode base64 audio and save to temp file
-      audio_bytes <- jsonlite::base64_dec(input$audio_data)
+      audio_bytes <- base64_dec(input$audio_data)
       # Browser MediaRecorder sends WebM/Opus — save with correct extension.
       # Python ensure_wav() converts to PCM WAV via ffmpeg before analysis.
       temp_audio <- tempfile(fileext = ".webm")

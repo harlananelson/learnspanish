@@ -2,6 +2,7 @@ box::use(
   shiny[...],
   bslib[layout_sidebar, sidebar, card, card_header, card_body, value_box,
         layout_column_wrap],
+  dplyr[tibble],
   htmltools[tags, HTML, tagList],
 )
 
@@ -81,7 +82,7 @@ server <- function(id, concept_graph, learner_state) {
 
     # Session state
     session_id <- paste0("s_", format(Sys.time(), "%Y%m%d_%H%M%S"))
-    session_log <- reactiveVal(dplyr::tibble())
+    session_log <- reactiveVal(tibble())
     recent_concepts <- reactiveVal(character(0))
     current_assessment <- reactiveVal(NULL)
     streak <- reactiveVal(0L)

@@ -2,10 +2,15 @@ box::use(
   shiny[...],
   bslib[layout_sidebar, sidebar, card, card_header, card_body, value_box,
         layout_column_wrap],
+  tidygraph[as_tibble],
   ggplot2[ggplot, aes, geom_tile, geom_text, scale_fill_gradient2,
           theme_minimal, labs, coord_fixed, theme, element_text, element_blank],
   dplyr[filter, mutate, arrange, left_join, group_by, summarize, n, desc],
   htmltools[tags, tagList],
+)
+
+box::use(
+  ../logic/irt_engine,
 )
 
 #' @export
@@ -60,7 +65,7 @@ server <- function(id, concept_graph, learner_state) {
     # Combine concept metadata with learner state
     combined_data <- reactive({
       state <- learner_state()
-      nodes <- tidygraph::as_tibble(concept_graph, active = "nodes")
+      nodes <- as_tibble(concept_graph, active = "nodes")
 
       left_join(
         state,
@@ -86,7 +91,6 @@ server <- function(id, concept_graph, learner_state) {
       if (nrow(assessed) < 3) return("--")
 
       mastery_values <- sort(assessed$mastery)
-      box::use(../logic/irt_engine)
       rate <- irt_engine$estimate_learning_rate(mastery_values)
 
       if (is.na(rate)) return("--")
@@ -100,9 +104,9 @@ server <- function(id, concept_graph, learner_state) {
       data <- arrange(data, cefr, domain, desc(mastery))
 
       # Truncate long titles
-      data$label <- ifelse(nchar(data$title) > 25,
-                           paste0(substr(data$title, 1, 22), "..."),
-                           data$title)
+      data$label <- dplyr::if_else(nchar(data$title) > 25L,
+                                   paste0(substr(data$title, 1, 22), "..."),
+                                   data$title)
 
       ggplot(data, aes(x = domain, y = stats::reorder(label, mastery),
                        fill = mastery)) +
